@@ -9,6 +9,9 @@ export abstract class Shape {
     this.id = id;
     if (!id || /\s/.test(id)) throw new Error('invalid id');
   }
+  get kind():string { return this.tag; }
+  validate():void {}
+  blank():Shape { return new (this.constructor as new(id:string)=>Shape)(this.id); }
   get attrs(): Readonly<Record<string, string>> { return { ...this.attributes }; }
   get children(): readonly Shape[] { return []; }
   set(attr: string, value: string): void {

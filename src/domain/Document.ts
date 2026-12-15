@@ -1,6 +1,6 @@
 import { Group } from './Group.ts';
 import { Shape } from './Shape.ts';
-import { ShapeFactory } from './ShapeFactory.ts';
+
 export class Document {
   readonly root = new Group('__root__');
   width: number;
@@ -27,10 +27,10 @@ export class Document {
   }
   clone(): Document {
     const copy = new Document(this.width,this.height);
-    const factory = new ShapeFactory();
+
     const populate = (source: Shape, target: Group): void => {
       for (const child of source.children) {
-        const next = factory.create(child.tag,child.id);
+        const next = child.blank();
         for (const [key,value] of Object.entries(child.attrs)) next.set(key,value);
         target.insert(next);
         if (next instanceof Group) populate(child,next);
@@ -38,11 +38,12 @@ export class Document {
     };
     populate(this.root,copy.root); return copy;
   }
-  tree(shape: Shape = this.root): string {
+  tree(shape: Shape = this.root, suffix:(s:Shape)=>string=()=>""): string {
     const lines = [shape === this.root ? `svg (${this.width}x${this.height})` : shape.describe()];
+    lines[0]+=suffix(shape);
     const visit = (parent: Shape, prefix: string): void => parent.children.forEach((child,i) => {
       const last = i === parent.children.length-1;
-      lines.push(prefix + (last ? '└── ' : '├── ') + child.describe());
+      lines.push(prefix + (last ? '└── ' : '├── ') + child.describe()+suffix(child));
       visit(child,prefix + (last ? '    ' : '│   '));
     });
     visit(shape,''); return lines.join('\n');

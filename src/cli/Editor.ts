@@ -9,7 +9,11 @@ import { CommandRegistry } from '../commands/CommandRegistry.ts';
 import type { Command } from '../commands/Command.ts';
 export class Editor {
   readonly registry:Extensions;
-  constructor(registry:Extensions){this.registry=registry;this.files=new FileStore(new SvgCodec(registry,k=>registry.shapes.has(k)));}
+  constructor(registry:Extensions){this.registry=registry;this.files=new FileStore(new SvgCodec(registry,k=>registry.shapes.has(k)));
+    for(const help of ["init [w h]", "read <file.svg>", "save [file.svg]", "canvas [w h]", "create <rect|circle|ellipse|line|text|g> <id> [params] [in <containerId>]", "delete <id>", "move <id> <dx> <dy>", "scale <id> <factor>", "set <id> <attr> <value>", "group <newGid> <id1> [id2 ...]", "ungroup <gid>", "addto <gid> <id>", "front <id>", "back <id>", "tree [id]", "show <id>", "undo", "redo", "help"]){
+      const name=help.split(' ')[0];
+      registry.add('commands',{name,help,execute:(args)=>this.builtins(args)[name]()});
+    }}
   registerCommand(command: Command): void { this.registry.add('commands',command); }
   private document?: Document;
   private path?: string;
@@ -35,8 +39,13 @@ export class Editor {
   private run(line: string): string {
     if (!line.trim() || line.trimStart().startsWith('#')) return '';
     const [name,...args] = this.tokenize(line);
-    const handlers: Record<string,()=>string> = {
-      help: () => { this.arity(args,0); return 'init [w h]\nread <file.svg>\nsave [file.svg]\ncanvas [w h]\ncreate <rect|circle|ellipse|line|text|g> <id> [params] [in <containerId>]\ndelete <id>\nmove <id> <dx> <dy>\nscale <id> <factor>\nset <id> <attr> <value>\ngroup <newGid> <id1> [id2 ...]\nungroup <gid>\naddto <gid> <id>\nfront <id>\nback <id>\ntree [id]\nshow <id>\nundo\nredo'; },
+    const command=this.registry.commands.get(name);
+    if(!command)throw new Error('unknown command: '+name);
+    return command.execute(args,{document:()=>this.current().clone()});
+  }
+  private builtins(args:string[]):Record<string,()=>string>{
+    return {
+      help: () => { this.arity(args,0); return [...this.registry.commands.values()].filter(c=>c.name!=='help').map(c=>c.help).join('\n'); },
       init: () => { if (args.length !== 0 && args.length !== 2) throw new Error('invalid arguments'); const w=args.length ? this.number(args[0]):800,h=args.length?this.number(args[1]):600; if(w<=0||h<=0)throw new Error('invalid canvas size'); this.document=new Document(w,h);this.path=undefined;this.history.barrier();this.registry.checkpoint(this.document);return `canvas ${w}x${h} created`; },
       read: () => { this.arity(args,1); const result=this.files.read(args[0]); this.document=result.document;this.path=args[0];this.history.barrier();this.registry.checkpoint(this.document);return [...result.warnings,`read ${args[0]} (${result.document.all().length} elements)`].join('\n'); },
       save: () => { this.arity(args,0,1); const doc=this.current();const path=args[0]??this.path;if(!path)throw new Error('save path required');this.files.save(path,doc);this.path=path;this.history.barrier();this.registry.checkpoint(doc);return `saved to ${path} (${doc.all().length} elements)`; },
@@ -55,9 +64,6 @@ export class Editor {
       addto: () => this.edit(doc => {this.arity(args,2);const parent=doc.container(args[0]),s=doc.find(args[1]);if(s===parent||doc.all(s).includes(parent))throw new Error(`cannot group a container into its own descendant: ${s.id}`);doc.parent(s).remove(s);parent.insert(s);return `${s.tag}#${s.id} added to g#${parent.id}`;}),
       front: () => this.order(args,true), back: () => this.order(args,false)
     };
-    const handler=Object.hasOwn(handlers,name)?handlers[name]:undefined;if(handler) { const output=handler(); return name === 'help' && [...this.registry.commands.values()].map(c=>c.help).length ? `${output}\n${[...this.registry.commands.values()].map(c=>c.help).join('\n')}` : output; }
-    const command=this.registry.commands.get(name); if(!command)throw new Error(`unknown command: ${name}`);
-    return command.execute(args,{document:()=>this.current().clone()});
   }
   private current(): Document {if(!this.document)throw new Error("no document. use 'init' or 'read' first");return this.document;}
   private edit(action: (document:Document)=>string): string {const result=this.history.execute(new EditCommand(d=>{const message=action(d);const seen=new Set<string>();for(const s of d.all()){if(seen.has(s.id))throw new Error("id already exists: "+s.id);seen.add(s.id);s.validate();}return message;}),this.current());this.document=result.document;return result.message;}

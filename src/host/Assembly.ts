@@ -1,7 +1,15 @@
+import stats from '../plugins/stats/index.ts';
+import statsManifest from '../plugins/stats/package.json' with {type:'json'};
+import dir from '../plugins/dir/index.ts';
+import dirManifest from '../plugins/dir/package.json' with {type:'json'};
 import {base} from './Base.ts';
 import {Loader} from './Loader.ts';
 export async function assemble(config?:string){
   const editor=base(), loader=new Loader(editor.registry);
   if(config)await loader.config(config);
+  else {
+    await loader.install(statsManifest,stats);
+    await loader.install(dirManifest,dir);
+  }
   return {editor,errors:loader.errors};
 }

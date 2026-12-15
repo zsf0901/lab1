@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import {dirname,resolve,join,isAbsolute} from 'node:path';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
@@ -28,11 +28,19 @@ export class Loader {
     const base=resolve(file), req=createRequire(base);
     for(const entry of entries){
       if(entry.enabled===false)continue;
-      const spec=entry.module;let manifestPath;
-      try{manifestPath=spec.startsWith('.')||isAbsolute(spec)?req.resolve(join(resolve(dirname(base),spec),'package.json')):req.resolve(spec+'/package.json');}
+      const spec=entry.module;let manifestPath;let resolvedEntry:string|undefined;
+      try{
+        if(spec.startsWith('.')||isAbsolute(spec))manifestPath=req.resolve(join(resolve(dirname(base),spec),'package.json'));
+        else {
+          resolvedEntry=req.resolve(spec);
+          let directory=dirname(resolvedEntry);
+          while(!existsSync(join(directory,'package.json')) && directory!==dirname(directory))directory=dirname(directory);
+          manifestPath=join(directory,'package.json');
+        }
+      }
       catch{this.errors.push('error: plugin not found: '+spec);continue;}
       let name=spec;
-      try{const m=read(manifestPath);name=m.name;const mod=await import(pathToFileURL(resolve(dirname(manifestPath),m.main??'index.js')).href);
+      try{const m=read(manifestPath);name=m.name;const mod=await import(pathToFileURL(resolvedEntry??resolve(dirname(manifestPath),m.main??'index.js')).href);
         if(!mod.default){this.errors.push('error: plugin has no default export: '+spec);continue;}
         await this.install(m,mod.default,entry.options);
       }catch(e){this.errors.push('error: plugin failed to activate: '+name+' ('+(e as Error).message+')');}

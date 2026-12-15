@@ -44,6 +44,7 @@ export class SvgCodec {
         shape.set(key,String(value));
       }
       if (shape instanceof Text) shape.set('text',item[tag].filter((entry:any) => '#text' in entry).map((entry:any) => entry['#text']).join(''));
+      if(shape.tag!==tag)throw new Error('incompatible SVG element: '+tag);
       parent.insert(shape);
       if (shape instanceof Group) load(item[tag],shape);
       shape.validate();

@@ -1,3 +1,4 @@
+import {Group} from '../../domain/Group.ts';
 import type { Command, CommandContext } from '../../commands/Command.ts';
 export class StatsCommand implements Command {
   readonly name = 'stats'; readonly help = 'stats';
@@ -5,7 +6,7 @@ export class StatsCommand implements Command {
     if (args.length) throw new Error('invalid arguments');
     const counts = new Map<string,number>(); let containers = 0; let total = 0;
     for (const shape of context.document().all()) {
-      if (shape.tag === 'g') containers++;
+      if (shape instanceof Group) containers++;
       else { counts.set(shape.tag,(counts.get(shape.tag) ?? 0)+1); total++; }
     }
     const values = [...counts].map(([type,count]) => `${type}: ${count}`).join('  ');

@@ -21,6 +21,7 @@ try{
     if(process.argv.includes('--record'))writeFileSync(expected,a);else assert.deepEqual(a,readFileSync(expected));
   }
   const original=run(join(baseline,'src/main.ts'),[],'cli-1');
+  assert.deepEqual(original,run(main,['--base'],'cli-1'));
   assert.deepEqual(original,run(main,['--config',join(fixtures,'empty.json')],'cli-1'));
   console.log('Three assembly comparisons and final baseline match byte for byte.');
 }finally{rmSync(baseline,{recursive:true,force:true});rmSync(work,{recursive:true,force:true});}

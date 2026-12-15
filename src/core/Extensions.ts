@@ -13,6 +13,9 @@ export class Extensions implements Registration {
   readonly attributes=new Map<string,AttributeHandler>();
   readonly decorators=new Map<string,TreeDecorator>();
   add<K extends keyof Slots>(category:K,item:Slots[K]){
+    const methods={shapes:['create'],commands:['execute'],attributes:['handles','apply'],decorators:['suffix']}[category];
+    if(typeof item?.name!=='string'||!item.name||!methods.every(key=>typeof Reflect.get(item,key)==='function'))
+      throw new Error('invalid implementation: '+category);
     const map:Map<string,Slots[K]>=this[category] as Map<string,Slots[K]>;
     if(map.has(item.name))throw new Error('duplicate registration: '+category+'/'+item.name);
     map.set(item.name,item);

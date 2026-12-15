@@ -68,7 +68,7 @@ test('loader isolates all errors and continues with later configured plugins',as
     module('throws',"export default {activate(ctx){"+valid+";throw Error('oops')}}",['ok']);
     module('mismatch',"export default {activate(ctx){"+valid+"}}",[]);
     module('good',"export default {activate(ctx,options){"+valid.replace("return 'ok'","return options.message")+"}}",['ok']);
-    module('duplicate',"export default {activate(ctx){ctx.add('commands',{name:'leak'});"+valid+"}}",['leak','ok']);
+    module('duplicate',"export default {activate(ctx){ctx.add('commands',{name:'leak',help:'leak',execute(){return ''}});"+valid+"}}",['leak','ok']);
     const e=base(),l=new Loader(e.registry);
     writeFileSync(config,'{');await l.config(config);assert.equal(l.errors.pop(),'error: invalid plugin config');
     writeFileSync(config,JSON.stringify({plugins:['missing','noDefault','badDependency','throws','mismatch','good','duplicate','skip'].map(n=>({module:'./'+n,enabled:n!=='skip',options:{message:'hello'}}))}));

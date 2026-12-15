@@ -8,10 +8,10 @@ import star from '../plugins/star/index.ts';
 import starManifest from '../plugins/star/package.json' with {type:'json'};
 import {base} from './Base.ts';
 import {Loader} from './Loader.ts';
-export async function assemble(config?:string){
+export async function assemble(config?:string, optional=true){
   const editor=base(), loader=new Loader(editor.registry);
   if(config)await loader.config(config);
-  else {
+  else if(optional){
     await loader.install(statsManifest,stats);
     await loader.install(dirManifest,dir);
     await loader.install(boxManifest,box);

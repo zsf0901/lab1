@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Editor } from '../src/cli/Editor.ts';
 import { SvgCodec } from '../src/io/SvgCodec.ts';
 import { Document } from '../src/domain/Document.ts';
-import { ShapeFactory } from '../src/domain/ShapeFactory.ts';
+
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -48,7 +48,7 @@ test('document operations block history; display commands do not',()=>{
   const e=base();e.execute('init');assert.match(e.execute('undo'),/not allowed after io/);e.execute('create g g');e.execute('tree');e.execute('show g');e.execute('help');assert.equal(e.execute('undo'),'undone');e.execute('canvas 100 200');assert.match(e.execute('redo'),/not allowed after io/);
 });
 test('SVG round trip escapes text; generated IDs avoid later explicit IDs',()=>{
-  const codec=new SvgCodec(new ShapeFactory());const {document,warnings}=codec.decode('<svg width="400" height="300"><rect/><rect id="rect1"/><g id="g"><text id="t" x="1" y="2">A &amp; B &lt; C</text></g></svg>');
+  const codec=new SvgCodec(base().registry);const {document,warnings}=codec.decode('<svg width="400" height="300"><rect/><rect id="rect1"/><g id="g"><text id="t" x="1" y="2">A &amp; B &lt; C</text></g></svg>');
   assert.equal(warnings[0],'warning: assigned id rect2 to unnamed <rect>');assert.equal(document.find('t').attrs.text,'A & B < C');
   assert.equal(codec.decode(codec.encode(document)).document.tree(),document.tree());
   assert.throws(()=>codec.decode('<svg><rect id="a"/><circle id="a"/></svg>'),/id already exists/);
@@ -57,5 +57,5 @@ test('SVG round trip escapes text; generated IDs avoid later explicit IDs',()=>{
 });
 test('unsupported types and malformed quotes fail without mutation',()=>{
   const e=base();e.execute('init');const before=e.execute('tree');assert.match(e.execute('create box n 0 0 1 1 "x"'),/unknown shape type/);assert.match(e.execute('create text t 1 2 "unterminated'),/^error:/);assert.equal(e.execute('tree'),before);
-  const d=new Document();const s=new ShapeFactory().create('rect','r',['1','2','3','4']);d.root.insert(s);const copy=d.clone();copy.find('r').move(10,0);assert.equal(d.find('r').attrs.x,'1');
+  const d=new Document();const s=base().registry.create('rect','r',['1','2','3','4']);d.root.insert(s);const copy=d.clone();copy.find('r').move(10,0);assert.equal(d.find('r').attrs.x,'1');
 });

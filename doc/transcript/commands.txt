@@ -1,0 +1,6 @@
+dir
+init
+stats
+create box n 0 0 100 40 hello
+stats
+dir

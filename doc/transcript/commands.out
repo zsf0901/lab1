@@ -1,0 +1,11 @@
+svg-editor 0.1 — type 'help' for commands
+[FILE]  demo.svg
+[FILE]  flowchart-box.svg
+[FILE]  other.svg
+canvas 800x600 created
+(total 0, containers 0)
+box#n created
+rect: 1  text: 1  (total 2, containers 1)
+[FILE]  demo.svg
+[FILE]  flowchart-box.svg
+[FILE]  other.svg

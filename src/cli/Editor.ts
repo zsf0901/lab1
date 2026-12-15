@@ -5,7 +5,7 @@ import { SvgCodec } from '../io/SvgCodec.ts';
 import { History } from '../commands/History.ts';
 import { EditCommand } from '../commands/EditCommand.ts';
 import { FileStore } from '../io/FileStore.ts';
-import { CommandRegistry } from '../commands/CommandRegistry.ts';
+
 import type { Command } from '../commands/Command.ts';
 export class Editor {
   readonly registry:Extensions;

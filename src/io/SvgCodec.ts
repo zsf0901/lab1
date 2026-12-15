@@ -2,12 +2,12 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { Document } from '../domain/Document.ts';
 import { Shape } from '../domain/Shape.ts';
 import { Group } from '../domain/Group.ts';
-import { ShapeFactory } from '../domain/ShapeFactory.ts';
+interface ShapeReader { create(type:string,id:string):Shape }
 import { Text } from '../domain/Text.ts';
 export class SvgCodec {
-  private readonly factory:Pick<ShapeFactory,'create'>;
+  private readonly factory:ShapeReader;
   private readonly known:(kind:string)=>boolean;
-  constructor(factory:Pick<ShapeFactory,'create'>,known:(kind:string)=>boolean=()=>false){this.factory=factory;this.known=known;}
+  constructor(factory:ShapeReader,known:(kind:string)=>boolean=()=>false){this.factory=factory;this.known=known;}
   private escape(value: string): string { return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
   encode(document: Document): string {
     const element = (shape: Shape): string => {

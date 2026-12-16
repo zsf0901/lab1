@@ -1,0 +1,28 @@
+{
+  "name": "svg-insight",
+  "displayName": "SVG Insight",
+  "description": "Lab1 Phase 2 Part A：为 .svg 文件在 Explorer 中显示 [] 徽标，并在 Outline 中展示 SVG 元素层级",
+  "version": "0.1.0",
+  "publisher": "fdu-svg-lab",
+  "private": true,
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -w -p ./",
+    "test": "tsc -p ./ && node --test out/test/unit/svgParser.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.75.0",
+    "typescript": "^5.3.3"
+  }
+}

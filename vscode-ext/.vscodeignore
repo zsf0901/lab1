@@ -1,0 +1,7 @@
+src/**
+out/test/**
+node_modules/**
+samples/**
+doc/**
+.vscode/**
+**/*.map

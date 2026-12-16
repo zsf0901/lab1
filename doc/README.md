@@ -1,3 +1,213 @@
+# 第一部分：VSCode 插件实践
+
+扩展源码位于仓库 `vscode-ext/` 目录，示例 SVG 在 `vscode-ext/samples/`，  
+运行与调试步骤见 [扩展运行说明](../vscode-ext/README.md)。
+
+## A.1 SVG 文件标记 — 效果与演示
+
+Explorer 中的 `.svg` 文件名旁显示 `[]` 标记；非 SVG 文件与目录不加标记；  
+标记是界面附加信息，不修改文件名或文件内容。
+
+![SVG 文件标记的真实运行效果](images/vscode-svg-badge.png)
+
+*图 A.1：Explorer 中 `demo.svg` 等文件右侧显示 `[]`，普通文本文件没有该标记，实际文件名不变。*
+
+**实现要点**：扩展通过 `vscode.window.registerFileDecorationProvider` 注册  
+`SvgBadgeProvider`（`src/svgDecoration.ts`）。判断文件类型用 `workspace.fs.stat`  
+异步区分文件与目录，覆盖"名为 `x.svg` 的目录不加标记"的边界。
+
+## A.2 SVG 大纲 — 效果与演示
+
+打开 SVG 文本后，Outline（大纲）视图展示元素嵌套层级：节点显示 `标签名#id`，  
+无 id 时显示纯标签名；点击节点定位源码；编辑后大纲随之更新。
+
+![SVG 大纲与源码定位的真实运行效果](images/vscode-svg-outline.png)
+
+*图 A.2-1：左下方大纲展示 SVG 的嵌套层级，选中 `g#node1` 后定位到右侧第 4 行源码。*
+
+![SVG 大纲无 id 的真实运行效果](images/vscode-svg-outline-no-id.png)
+
+*图 A.2-2：无 id 的元素显示纯标签名。*
+
+![SVG 大纲和编辑更新的真实运行效果](images/vscode-svg-outline-edit.png)
+
+*图 A.2-3：对无 id 元素 `circle` 新增 `id="c1"` 后大纲同步变化。*
+
+![SVG 大纲在文件不完整时的真实运行效果](images/vscode-svg-outline-broken.png)
+
+*图 A.2-4：文件编辑过程中，对于不完整 SVG 文件无报错、插件不崩溃。*
+
+**实现要点**：
+
+- 通过 `vscode.languages.registerDocumentSymbolProvider` 注册  
+  `SvgOutlineProvider`（`src/svgOutline.ts`）；"编辑后更新"由宿主在文档变更时  
+  重新查询 provider 的机制天然保证；
+- 解析器 `src/svgParser.ts` 是**不依赖 VSCode API 的纯函数模块**：容错扫描，  
+  残缺标签丢弃、绝不抛异常（满足"不完整 XML 时允许暂时清空大纲，但不得崩溃"）；
+- 点击定位由 `DocumentSymbol.selectionRange`（标签名位置）实现，  
+  `range` 为整个元素的源码跨度。
+
+**测试**：14 条单元测试（`npm test`），覆盖作业点名的四类场景——嵌套分组、  
+无 id 元素、编辑更新（不完整 XML 三种截断形态）、行号定位；另有注释/DOCTYPE  
+忽略等边界测试。
+
+## A.3 VSCode 插件实践 — 相关分析
+
+### A.3-1 VSCode 与插件各自的职责；注册与调用过程
+
+**职责划分**
+
+- **VSCode（宿主）**：拥有全部 UI 与生命周期——Explorer 渲染、Outline 面板、  
+  文本编辑器、文档事件（打开/修改/保存）、扩展加载与停用、错误隔离。
+- **插件**：只做两类事——
+  1. **注册**：`activate()` 里把两个 provider 对象交给宿主，随即返回；
+  2. **被调用**：宿主在恰当时机回调 provider 方法并消费其返回值。
+
+**注册与调用过程（控制反转）**
+
+```
+VSCode 启动完成 (activationEvents: onStartupFinished)
+  → 加载扩展，调用 activate(context)              ← 插件注册功能
+      registerFileDecorationProvider(SvgBadgeProvider)      （A.1）
+      registerDocumentSymbolProvider('*', SvgOutlineProvider)（A.2，内部过滤 .svg）
+  → 用户渲染 Explorer：宿主回调 provideFileDecoration(uri)（A.1）
+  → 用户打开/编辑 .svg：宿主回调 provideDocumentSymbols(document)（A.2）
+  → 扩展停用：宿主释放 context.subscriptions
+```
+
+插件从不主动操作 UI，控制权始终在宿主一侧。两个 provider 还体现了宿主的  
+**两种服务粒度**：文件装饰绑定 **Uri（资源级）**，文档符号绑定  
+**TextDocument（文档级）**——因此用 Image Preview 打开 SVG 时大纲为空  
+（其编辑器不是文本文档），而徽标不受影响。
+
+### A.3-2 文件装饰与经典 Decorator / Adapter 模式的对应与差异
+
+**与经典 Decorator（GoF）的对应**
+
+- 相同点：意图一致——不修改原对象、动态附加信息。`[]` 徽标附加在文件条目上，  
+  文件名、内容、类型均未改变。
+- 差异（三点）：
+  1. **不改变接口**：经典 Decorator 包装目标并实现同一接口；`FileDecorationProvider`  
+     与"文件"没有共同接口，装饰信息（badge/tooltip/color）是宿主定义的另一套数据结构；
+  2. **组合方式不同**：经典 Decorator 是运行时逐层包装（对象链）；VSCode 是  
+     **注册表 + 广播查询**——多个 provider 并列注册，装饰结果是并集而非嵌套叠加；
+  3. **方向相反**：Decorator 由客户端主动构造；这里是宿主反向回调插件（IoC），  
+     插件只能回答"该装饰成什么样"，不能决定"何时装饰"。
+- 结论：VSCode 文件装饰可视为 Decorator 意图的**宿主集中式变体**——装饰职责从  
+  对象内部移到可插拔的外部提供者，是"微内核 + 插件"架构对经典模式的改造。
+
+**与 Adapter 模式的对应（弱对比）**
+
+- 可勉强按 Adapter 读法：adaptee = SVG 文本这一异构数据源，target = 宿主定义的  
+  `DocumentSymbolProvider` 接口，adapter = `SvgOutlineProvider`（把文本流转为  
+  `DocumentSymbol[]` 树）。
+- 但它不同于经典 Adapter 的"复用接口不兼容的既有类"——解析器是本扩展新写的；  
+  真正的经典 Adapter 在 Part B 的 `dir` 命令（文件系统访问接口），此处仅作概念对照。
+
+### A.3-3 Phase 1 解析、模型、遍历代码的复用评估
+
+**评估口径**：评估对象是小组仓库 `zsf0901/lab1` 中 tag `final` 的 Phase 1 CLI 源码  
+（`src/io/`、`src/domain/`）；复用方是本部分的 VSCode 扩展（`vscode-ext/`）。  
+这里取最严格的口径判断"可复用"：**不修改原模块源码、直接引入即可工作**。下文行号均指 `final`。
+
+**结论总表**
+
+| 模块 | Phase 1 位置（`final`）                                      | 复用结论           | 核心理由                                                                               |
+| -- | -------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------- |
+| 解析 | `src/io/SvgCodec.ts` `decode()`                          | 不可复用（仅分层思路可借鉴） | 只认 6 种标签与白名单属性；不完整 XML 整篇抛错；缺 id 会自动补全（有副作用）；输出不含源码位置                              |
+| 模型 | `src/domain/Shape.ts`、`Group.ts`、`Document.ts` 及 6 个图形子类 | 不可复用           | 模型不携带行列位置；强制 id 非空且全局唯一；属性白名单使未知属性根本存不下，不是通用元素树                                    |
+| 遍历 | `src/domain/Document.ts` `all()` / `tree()`              | 模式可借鉴，代码不可直接用  | `children` 抽象与递归 DFS 同构；但 `tree()` 把遍历、缩进和 `describe()` 格式化耦合在一处，且 `all()` 拍平后丢失层级 |
+
+为验证上述判断，直接用 `final` 源码调用 `new SvgCodec().decode(xml)`，实测输入与结果如下：
+
+| 输入                                                  | `decode` 的结果                                         |
+| --------------------------------------------------- | ---------------------------------------------------- |
+| `<path id="p" d="M0 0"/>`                           | 抛 `unknown shape type: path (is the plugin loaded?)` |
+| `<text id="t" x="1" y="1" font-size="16">hi</text>` | 抛 `unknown attribute: font-size`                     |
+| `<g id="g" transform="translate(1,1)"></g>`         | 抛 `unknown attribute: transform`                     |
+| `<rect x="0" y="0" width="1" height="1"/>`（无 id）    | 成功，但被改名为 `rect1` 并产生一条 `warning: assigned id ...`    |
+| `<rect id="r" x="0"`（未闭合）                           | 抛 `invalid SVG XML`                                  |
+| 符合六种图形契约的普通 SVG                                     | 成功                                                   |
+
+**1. 解析：`SvgCodec.decode`（`src/io/SvgCodec.ts:16-48`）**
+
+- 分层本身是合理的：`decode(xml: string) -> {document, warnings}` 以文本为入参，  
+  不依赖文件系统（文件读写隔离在 `FileStore.read`，`src/io/FileStore.ts:6-9`）。  
+  若它面向通用 SVG，这一层本可直接搬进扩展。
+- 但它接受的"语言"被 Phase 1 的六种图形契约锁死，与大纲需求逐条冲突：
+  - **严格整篇校验**：第 17 行 `XMLValidator.validate(xml) !== true` 即抛 `invalid SVG XML`，  
+    并显式拒绝 `DOCTYPE`/`ENTITY`。编辑过程中的半截标签会让整篇解析失败；大纲则要求  
+    不完整输入时不崩溃、并尽量保留已完整解析的部分。
+  - **无源码位置**：第 18 行用 `fast-xml-parser`（`preserveOrder`）解析，产出只有节点与属性，  
+    没有行列号，也无从推算每个元素在原文中的起止位置。
+  - **标签白名单**：第 38 行 `factory.create(tag, id)`，而 `ShapeFactory` 第 9 行的类型表  
+    只有 `rect/circle/ellipse/line/text/g`，其余一律 `unknown shape type`。真实 SVG 中常见的  
+    `defs`、`title`、`tspan`、`use`、`polygon` 等会让整个 `read` 失败；大纲却需要展示  
+    **任意标签**的嵌套。
+  - **属性白名单**：第 39-42 行对每个属性调用 `shape.set(key, value)`，而 `Shape.set`  
+    （`src/domain/Shape.ts:14-16`）只允许几何属性加 `fill`/`stroke`/`stroke-width`；  
+    `data-kind`、`xmlns*` 靠第 40 行特判跳过。普通 SVG 的 `class`、`style`、`font-size`、  
+    `transform` 都会让解析失败。
+  - **自动补 id 的副作用**：第 37 行给缺 id 的元素生成 `rect1` 之类的 id 并记录 warning；  
+    第 24 行对重复 id 抛错。大纲必须保留"元素没有 id"这一事实（显示纯标签名），  
+    且只读展示、不改写文档，也不校验唯一性。
+- 要让 `decode` 可用，需同时去掉严格校验、放开标签与属性白名单、删除补 id 逻辑，  
+  并新增位置采集——改动了它的全部核心行为，成本高于重写。因此在 A.2 中另写了  
+  `src/svgParser.ts`（约 210 行）：容错扫描、不限标签与属性、不补 id、记录  
+  `start`/`nameStart`/`end` 三个位置，且对任何输入不抛异常。
+
+**2. 模型：`Shape` / `Group` / `Document`（`src/domain/`）**
+
+- **缺源码位置（决定性原因）**：`Shape` 只有 `id`、私有 `attributes`、几何键名  
+  （`geometry/horizontal/vertical`）和 `describe()`；`SvgCodec.encode`  
+  （`src/io/SvgCodec.ts:9-15`）是"从模型重新生成 XML"，不需要也不保留原文片段，  
+  所以模型里没有行列号。大纲的点击定位完全依赖 `DocumentSymbol.selectionRange`，  
+  位置就是它的核心数据；补上它不是加一个字段，而是 `Rect`/`Circle`/`Ellipse`/`Line`/  
+  `Text`/`Group` 每个子类、以及 `ShapeFactory.create`、`decode`、`Document.clone`  
+  （`src/domain/Document.ts:28-40`）的构造路径都要改。
+- **不变量相反**：`Shape` 构造器（`src/domain/Shape.ts:10`）要求 id 非空且不含空白；  
+  `Document.unique`（第 15 行）要求 id 全局唯一；`decode` 把"缺 id 就补"作为读入前提。  
+  大纲要展示无 id 元素、甚至允许用户正在键入的重复 id。
+- **模型是"可编辑文档"，不是"通用 XML 树"**：属性存于白名单收窄后的 `attributes`，  
+  不认识的属性 `set` 即抛错，无法承载 `class`/`style`/`transform` 等原样属性；  
+  字段封装的方式（私有字段 + getter 拷贝）决定了无法从外部挂附加信息。
+- 可借鉴的只有 Composite 的结构形状：`Group` 的私有 `members` 与返回拷贝的  
+  `children` getter（`src/domain/Group.ts:4-6`）。扩展侧用等价的  
+  `ParsedElement.children` 表达层级，但没有搬用这些类——去掉 id 校验和白名单后，  
+  可留的只剩一个 `children` 数组，用接口更直接（`src/svgParser.ts:20-32`）。
+
+**3. 遍历：`Document.all` 与 `Document.tree`**
+
+- `Document.all(parent)`（`src/domain/Document.ts:9`）是前序 DFS 拍平：  
+  `parent.children.flatMap(child => [child, ...this.all(child)])`。这种"对 children 递归"  
+  的写法与大纲生成 `DocumentSymbol[]` 的递归同构，**模式可以借鉴**；但 `all()` 返回  
+  扁平数组、抹掉了层级，而大纲要求的是嵌套的符号树，所以不能直接调用其返回值。
+- `Document.tree()`（`src/domain/Document.ts:41-49`）内部确有树形遍历  
+  （`visit(parent, prefix)` 闭包），但它与展示格式写在同一方法中：制表符前缀  
+  `├──`/`└──`/`│`、缩进、以及逐行拼接 `child.describe()` 全部内联；`describe()` 的输出  
+  是 `tag#id 属性...`，也不满足大纲"`标签名#id`，无 id 只显示标签名"的标签格式。  
+  若要复用，得先把递归体从格式化中剥离，再把每节点产物换成 `DocumentSymbol`——  
+  拆完只剩三行递归，与重写等价。因此扩展在  
+  `src/svgOutline.ts:31-47` 的 `toSymbol` 中自行实现了  
+  `for (const child of el.children) symbol.children.push(toSymbol(child))`。
+- **容错语义不兼容**：Phase 1 的遍历作用于"已通过校验的模型"，`find/parent/container`  
+  都建立在 `all()` 之上，遇到非法状态直接抛错；大纲遍历的是可能不完整的原文结构，  
+  全程不得异常。这一差异使任何直接调用都不可行。
+
+**小结**：三块中可迁移的只有"文本 → 树"的分层思路，以及 Composite + 递归 DFS 的设计模式；  
+代码层面没有可以原样引入的模块。根本原因是两者服务的目标不同：Phase 1 的解析与模型服务于  
+"强校验、可编辑、可回写"的六种图形文档，而大纲需要的是"只读、容错、保源码位置、接受任意标签"  
+的源码结构索引——输入契约、不变量和数据结构三方面都不兼容。因此扩展独立实现了  
+`svgParser.ts` 与 `svgOutline.ts`，与 CLI 代码零依赖。
+
+> **路径对照（`final` → `p2`）**：`p2` 中本节引用的 `src/io/SvgCodec.ts`、  
+> `src/domain/Document.ts`、`src/domain/Shape.ts`、`src/domain/Group.ts` 等路径仍在；  
+> `src/domain/ShapeFactory.ts` 已删除，其职责改为注入到 `SvgCodec` 构造器的  
+> `ShapeReader` 接口（`p2` 的 `src/io/SvgCodec.ts:5-10`）；`Document.tree` 增加了一个  
+> 标签回调参数（`p2` 的 `src/domain/Document.ts:41`）。本节所有行号与行为描述以 tag `final` 为准。
+
+---
+
 # Phase 2 第二部分 · CLI 插件式重构
 
 使用 Node.js 24.22 或以上版本，在仓库根目录执行 `npm install`。默认入口 `npm run cli` 使用代码装配。执行 `npm run cli -- --config plugins.config.json` 切换为配置装配。执行 `npm run cli -- --base` 可重现第一阶段。原有阶段报告保存在本页下半部分。

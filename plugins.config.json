@@ -1,16 +1,16 @@
 {
   "plugins": [
     {
-      "module": "./src/plugins/stats"
+      "module": "./phase2/02-cli/src/plugins/stats"
     },
     {
-      "module": "./src/plugins/dir"
+      "module": "./phase2/02-cli/src/plugins/dir"
     },
     {
-      "module": "./src/plugins/box"
+      "module": "./phase2/02-cli/src/plugins/box"
     },
     {
-      "module": "./src/plugins/star"
+      "module": "./phase2/02-cli/src/plugins/star"
     }
   ]
 }

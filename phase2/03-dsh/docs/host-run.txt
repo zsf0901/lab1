@@ -1,0 +1,85 @@
+DSH 0.2.2-rc.5
+web · bundle 已装入，配置中存在 svg-audit
+audit-lab · bundle 已装入，配置中存在 svg-audit
+{
+  "sample": "broken",
+  "report": {
+    "status": "fail",
+    "checkBox": true,
+    "elements": 17,
+    "references": 3,
+    "boxes": 2,
+    "issueCount": 4,
+    "issues": [
+      {
+        "code": "MISSING_REF",
+        "line": 15,
+        "message": "\"marker-end\" 找不到目标 \"tip\"，请补定义或更正引用。"
+      },
+      {
+        "code": "BOX_MISSING",
+        "line": 16,
+        "message": "缺少直接子元素 <rect id=\"n2-rect\">，请检查层级和派生名。"
+      },
+      {
+        "code": "BOX_MISSING",
+        "line": 16,
+        "message": "缺少直接子元素 <text id=\"n2-label\">，请检查层级和派生名。"
+      },
+      {
+        "code": "DUPLICATE_ID",
+        "line": 17,
+        "message": "id \"n1-rect\" 与第 12 行重复，请重命名并核对引用。"
+      }
+    ],
+    "impact": {
+      "id": "n2-label",
+      "definitions": {
+        "total": 0,
+        "lines": []
+      },
+      "references": {
+        "total": 0,
+        "lines": []
+      },
+      "owners": {
+        "total": 1,
+        "lines": [
+          16
+        ]
+      }
+    }
+  }
+}
+{
+  "sample": "fixed",
+  "report": {
+    "status": "pass",
+    "checkBox": true,
+    "elements": 17,
+    "references": 3,
+    "boxes": 2,
+    "issueCount": 0,
+    "issues": [],
+    "impact": {
+      "id": "n2-label",
+      "definitions": {
+        "total": 1,
+        "lines": [
+          18
+        ]
+      },
+      "references": {
+        "total": 0,
+        "lines": []
+      },
+      "owners": {
+        "total": 1,
+        "lines": [
+          16
+        ]
+      }
+    }
+  }
+}
+web · 卸载后配置已清除，宿主验证通过

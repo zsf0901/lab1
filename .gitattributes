@@ -1,1 +1,3 @@
 doc/transcript/*.out text eol=lf
+phase2/03-dsh/lib/*.js linguist-generated=true
+phase2/03-dsh/demo.html linguist-generated=true

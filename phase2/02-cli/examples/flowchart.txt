@@ -12,4 +12,4 @@ move node2 0 100
 undo
 set process-label text "处理数据 v2"
 tree
-save examples/flowchart.svg
+save flowchart.svg

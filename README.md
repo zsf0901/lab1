@@ -1,63 +1,40 @@
-# SVG Editor — Lab1 Phase 2
+# Lab 1 · Phase 2｜SVG 编辑器与插件
 
-TypeScript 面向对象 SVG 编辑器与 VSCode 扩展。本仓库包含 Phase 1 的 CLI，以及 Phase 2 的 VSCode 插件实践和 CLI 插件式重构。
+三部分作业都在 [phase2/](phase2/) 下，各自包含源码、测试、示例和运行说明。
 
-## 项目结构
+| 部分 | 项目目录 | 可以看到什么 |
+| --- | --- | --- |
+| 一 | [01-vscode](phase2/01-vscode/) | SVG 文件标记、可跳转的大纲和[运行截图](doc/images/) |
+| 二 | [02-cli](phase2/02-cli/) | 命令行编辑器、插件接口、`box`、`stats`、`dir` 与[验收会话](doc/transcript/) |
+| 三 | [03-dsh](phase2/03-dsh/) | `svg_audit` 检查工具、[课程报告](phase2/03-dsh/docs/课程报告与答辩.md)和[原始压缩包](phase2/03-dsh/dsh-svg-audit-fixed.zip) |
 
-- `src/`：CLI 内核、四个扩展点、插件与宿主装配。
-- `vscode-ext/`：SVG 文件标记与大纲扩展，含示例和测试。
-- `doc/README.md`：两部分报告、扩展点清单、架构图与设计决策。
-- `doc/images/`：VSCode 扩展运行截图。
-- `doc/transcript/`：CLI 验收会话与预期输出。
-- `docs/metrics/`：CLI 源码指标与文件职责清单。
+想先看一个能运行的例子，可以在下载仓库后用浏览器打开 `phase2/03-dsh/demo.html`。切换错误样例和修复样例，检查结果会从 4 条变成 0 条。这个页面可以离线使用。
 
-## CLI 运行与验证
+## 运行与验收
 
-环境：Node.js 24.22 或更高版本、npm。在仓库根目录执行：
+以下命令均从仓库根目录开始，使用 Node.js 24.22 或更高版本。各项目的完整步骤见上表中的目录。
+
+**VS Code 扩展**　进入 `phase2/01-vscode`，运行 `npm ci` 和 `npm test`，再用 VS Code 单独打开这个目录，按 F5 调试。
+
+**SVG 编辑器**　根目录保留了原来的 npm 入口和 [plugins.config.json](plugins.config.json)。使用代码装配时运行以下命令。
 
 ```sh
-npm install
+npm ci
 npm run cli
 ```
 
-默认使用代码装配，提供六种基础图形，以及 `box`、`stats`、`dir`、`modified-star` 和 box 类型标签。输入 `help` 查看命令；输入结束（Windows Ctrl+Z 后回车，其他系统 Ctrl+D）退出。
+若要改用配置装配，运行 `npm run cli -- --config plugins.config.json`。使用 `npm run cli -- --base` 可禁用可选插件。
 
 ```sh
-# 配置装配：与默认代码装配共用插件实现
-npm run cli -- --config plugins.config.json
-
-# 仅启用 Phase 1 基础能力
-npm run cli -- --base
-
-# 类型检查、自动测试与双装配/Phase 1 基线比较
 npm run check
 npm test
-node scripts/replay.mjs
+npm run replay
 ```
 
-示例会话可通过标准输入回放：
+**DSH 插件**　运行 `node phase2/03-dsh/demo.mjs` 可直接比较两份样例。完整构建和测试使用插件目录内的 pnpm 锁文件，见 [DSH 使用说明](phase2/03-dsh/README.md)。
 
-```sh
-node src/main.ts < examples/flowchart.txt
-```
+## 报告与版本
 
-## VSCode 扩展运行
-
-环境：Node.js 18 或更高版本、VSCode 1.75 或更高版本。在仓库根目录执行：
-
-```sh
-cd vscode-ext
-npm ci
-npm run compile
-npm test
-```
-
-随后用 VSCode 打开 `vscode-ext/` 文件夹，按 F5 启动 **Run Extension**。在新窗口中以文本编辑器打开 `samples/demo.svg`，可查看 Explorer 中的 `[]` 标记及 SVG 原生大纲。完整步骤见 [扩展运行说明](vscode-ext/README.md)。
-
-## 报告与交付版本
-
-- [实验报告与架构说明](doc/README.md)
-- [源码指标与文件清单](docs/metrics/README.md)
-- [验收会话](doc/transcript/)
-
-`final` 标签保留 Phase 1 基线；`p2` 标签用于 Phase 2 交付，包含 CLI 与 VSCode 扩展。
+- [实验报告](doc/README.md)包含扩展点清单、模块依赖图、设计决策与验收说明。
+- [代码度量](docs/metrics/README.md)只统计 CLI。克隆包含标签的 Git 仓库后运行 `npm run metrics` 可复现报告。下载源码 ZIP 不包含 Git 历史，无法执行历史对照和度量。
+- [final](https://github.com/zsf0901/lab1/tree/final) 是第一阶段基线，[p2](https://github.com/zsf0901/lab1/tree/p2) 是第二阶段提交快照。目录整理发生在提交之后，按标签访问时仍能看到原来的文件位置。

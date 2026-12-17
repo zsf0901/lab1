@@ -1,7 +1,8 @@
 # 第一部分：VSCode 插件实践
 
-扩展源码位于仓库 `vscode-ext/` 目录，示例 SVG 在 `vscode-ext/samples/`，  
-运行与调试步骤见 [扩展运行说明](../vscode-ext/README.md)。
+[扩展源码与运行说明](../phase2/01-vscode/) · [示例 SVG](../phase2/01-vscode/samples/)
+
+本节的扩展源码路径相对于 `phase2/01-vscode/`。复用分析中标明 `final` 或 `p2` 的路径和行号保留对应提交时的写法。
 
 ## A.1 SVG 文件标记 — 效果与演示
 
@@ -107,7 +108,7 @@ VSCode 启动完成 (activationEvents: onStartupFinished)
 ### A.3-3 Phase 1 解析、模型、遍历代码的复用评估
 
 **评估口径**：评估对象是小组仓库 `zsf0901/lab1` 中 tag `final` 的 Phase 1 CLI 源码  
-（`src/io/`、`src/domain/`）；复用方是本部分的 VSCode 扩展（`vscode-ext/`）。  
+（`src/io/`、`src/domain/`）；复用方是本部分的 VSCode 扩展（`phase2/01-vscode/`）。
 这里取最严格的口径判断"可复用"：**不修改原模块源码、直接引入即可工作**。下文行号均指 `final`。
 
 **结论总表**
@@ -210,6 +211,10 @@ VSCode 启动完成 (activationEvents: onStartupFinished)
 
 # Phase 2 第二部分 · CLI 插件式重构
 
+[编辑器项目](../phase2/02-cli/) · [插件](../phase2/02-cli/src/plugins/) · [测试](../phase2/02-cli/tests/)
+
+本节的 CLI 源码路径相对于 `phase2/02-cli/`。运行命令、配置文件与 Git 历史检查均从仓库根目录开始。
+
 使用 Node.js 24.22 或以上版本，在仓库根目录执行 `npm install`。默认入口 `npm run cli` 使用代码装配。执行 `npm run cli -- --config plugins.config.json` 切换为配置装配。执行 `npm run cli -- --base` 可重现第一阶段。原有阶段报告保存在本页下半部分。
 
 ## 扩展点清单
@@ -225,7 +230,7 @@ VSCode 启动完成 (activationEvents: onStartupFinished)
 
 ## 装配与配置
 
-Assembly.assemble 依次安装 stats、dir、box、star。代码方式显式导入模块与清单。配置方式按 plugins 数组顺序加载，形如 `{"plugins":[{"module":"./src/plugins/dir","enabled":true,"options":{}}]}`。enabled 默认为 true。相对路径从配置所在目录解析，包名通过 Node 模块解析定位入口，options 原样交给 activate。两条路径共用 Loader.install。默认内置能力由 Base.base 安装。
+Assembly.assemble 依次安装 stats、dir、box、star。代码方式显式导入模块与清单。配置方式按 plugins 数组顺序加载，形如 `{"plugins":[{"module":"./phase2/02-cli/src/plugins/dir","enabled":true,"options":{}}]}`。enabled 默认为 true。相对路径从配置所在目录解析，包名通过 Node 模块解析定位入口，options 原样交给 activate。两条路径共用 Loader.install。默认内置能力由 Base.base 安装。
 
 ```plantuml
 @startuml
@@ -281,6 +286,14 @@ git diff 29878c5^ 29878c5 -- src/core src/plugins ':(exclude)src/plugins/box/**'
 
 ---
 
+
+# 第三部分 · DeepSeek Harness 插件
+
+[源码与安装说明](../phase2/03-dsh/) · [课程报告](../phase2/03-dsh/docs/课程报告与答辩.md) · [测试](../phase2/03-dsh/test/)
+
+工具 `svg_audit` 检查重复编号、失效引用和 `box` 部件。可从仓库根目录执行 `node phase2/03-dsh/demo.mjs`，或在本地浏览器打开 `phase2/03-dsh/demo.html`。
+
+---
 
 # SVG 编辑器 Phase 1
 

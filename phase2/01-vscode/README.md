@@ -11,7 +11,7 @@ SVG 元素的嵌套层级、支持点击定位（A.2）。
 ## 构建与运行
 
 ```bash
-cd vscode-ext
+cd phase2/01-vscode
 npm ci        # 安装 devDependencies（typescript、@types/vscode、@types/node）
 npm run compile    # 编译到 out/
 npm test           # 编译 + 运行 14 条解析器单元测试
@@ -19,7 +19,7 @@ npm test           # 编译 + 运行 14 条解析器单元测试
 
 ### 调试运行（F5）
 
-1. 完成上方编译后，用 VSCode 打开仓库内的 `vscode-ext/` 文件夹；
+1. 完成上方编译后，用 VSCode 打开仓库内的 `phase2/01-vscode/` 文件夹；
 2. 按 `F5`（或 运行 → 启动调试），选择 "Run Extension" 配置；
    会弹出一个加载了本扩展的 **Extension Development Host** 窗口；
 3. 在新窗口的 samples 工作区中，用文本编辑器打开 `demo.svg`（若显示预览，选择“重新打开编辑器方式 → 文本编辑器”）：

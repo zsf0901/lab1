@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SVG 体检 · DSH 插件离线演示</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162f32;--muted:#627474;--green:#087361;--line:#d9e2df;--mono:"SFMono-Regular",Consolas,monospace}
+body{margin:0;background:#f1f5f3;color:var(--ink);font:15px/1.55 "PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1390px;margin:auto;padding:26px 4%}
+header,.row,.tabs,.mode,.jump,.rule,.brand{display:flex;align-items:center}
+header,.row{justify-content:space-between;gap:14px}
+header{margin-bottom:22px;flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:26px;line-height:1.3;letter-spacing:-.5px}
+h2{font-size:16px}
+.brand{gap:14px}
+.logo{border-radius:13px;background:#086b5a;color:#c6ffdf;font:700 24px/52px var(--mono);width:52px;text-align:center}
+small,.muted,footer{color:var(--muted);font-size:13px}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;cursor:pointer;background:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #50bda6;outline-offset:-2px}
+.tabs{gap:4px;padding:4px;border-radius:11px;background:#dfe8e4}
+.tabs button{padding:8px 18px;font-size:14px;border-radius:8px;color:#435856}
+.tabs button[aria-pressed=true]{background:#fff;color:#07594c;box-shadow:0 1px 4px #213b3320;font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr);gap:20px;align-items:start}
+.card{border:1px solid var(--line);background:white;border-radius:17px;overflow:hidden}
+.code{background:#132a31;border-color:#132a31;color:#e8f5f2}
+.code .row{padding:13px 18px;background:#1c373f}
+.code .row button{color:#9ce9cd;font-size:13px}
+#filename{font:14px var(--mono)}
+.editor{display:flex;height:clamp(320px,49vh,620px);padding:12px 0 0}
+#numbers,textarea{margin:0;border:0;padding:0 12px;font:13px/24px var(--mono);white-space:pre;tab-size:2}
+#numbers{min-width:47px;text-align:right;color:#83a2ab;overflow:hidden;border-right:1px solid #34505a;user-select:none}
+textarea{background:none;width:100%;resize:none;overflow:auto;color:#def2ed;padding-bottom:24px}
+textarea::selection{background:#146b69;color:white}
+.preview{background:#f3f7f6;display:grid;place-items:center}
+.preview img{display:block;max-width:100%;height:clamp(100px,16vh,175px);object-fit:contain}
+[hidden]{display:none!important}
+aside{display:grid;gap:15px}
+.report,.lookup{padding:19px 22px}
+.mode{gap:7px;font-size:13px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--green);width:16px;height:16px;margin:0}
+#state{font-size:25px;font-weight:650;margin:12px 0 0;color:#a33e20}
+#state.pass{color:var(--green)}
+#summary{margin:3px 0 12px}
+.issue{width:100%;text-align:left;display:block;padding:12px 0;border-top:1px solid #e1e9e6;overflow-wrap:anywhere}
+.issue:hover,.jump button:hover{background:#f1f8f5}
+.issue .rule{gap:10px;margin-bottom:5px;font:600 12px var(--mono);color:#995022}
+.issue strong,.jump button{background:#e5f5ef;color:#07604e;border-radius:5px;padding:3px 7px;font:600 12px var(--mono)}
+.issue p{line-height:1.55;font-size:14px}
+#focus{border-radius:7px;border:1px solid #becfca;width:52%;padding:7px 10px;font:14px var(--mono)}
+.jump{margin-top:12px;gap:7px;flex-wrap:wrap;font-size:13px}
+.jump span{min-width:106px;color:#586e6d}
+#success{background:#eaf8f1;color:#10604f;padding:12px;border-radius:8px;font-size:14px}
+footer{margin-top:16px;line-height:1.8}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.editor{height:320px}main{padding:18px}.tabs{width:100%}.tabs button{flex:1}.report,.lookup{padding:16px}.preview img{height:auto;width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">&lt;✓&gt;</div>
+      <div><h1>SVG 体检</h1><small>DeepSeek Harness 插件 · 离线规则演示</small></div>
+    </div>
+    <nav class="tabs" aria-label="选择样例">
+      <button id="bad">错误样例</button><button id="good">修复样例</button><button id="custom">自定义</button>
+    </nav>
+  </header>
+  <div class="grid">
+    <section class="card code" aria-label="SVG 编辑区">
+      <div class="preview"><img id="diagram" alt="订单处理流程图"></div>
+      <div class="row"><span id="filename"></span><button id="reset">重置源码</button></div>
+      <div class="editor">
+        <pre id="numbers" aria-hidden="true"></pre>
+        <textarea id="source" spellcheck="false" wrap="off" aria-label="SVG 源码" placeholder="在这里粘贴 SVG 源码，输入后自动检查"></textarea>
+      </div>
+    </section>
+    <aside>
+      <section class="card report">
+        <div class="row"><h2>检查结果</h2><label class="mode"><input id="check" type="checkbox" checked>检查 box 结构</label></div>
+        <div aria-live="polite"><p id="state"></p><p id="summary" class="muted"></p></div>
+        <div id="issues"></div>
+        <p id="success" hidden>当前规则未发现问题。可在下方输入 mint，查看两处填充色引用。</p>
+      </section>
+      <section class="card lookup">
+        <div class="row"><h2><label for="focus">ID 影响查询</label></h2><input id="focus" maxlength="256" value="n2-label" placeholder="输入 ID" spellcheck="false"></div>
+        <div id="locations"></div>
+      </section>
+    </aside>
+  </div>
+  <footer>点击诊断或行号定位源码。编辑时自动复检，仅内置样例显示预览。<br>本页在浏览器本地运行插件的检查内核。DSH 宿主的安装和调用记录见项目 docs/host-run.txt。</footer>
+</main>
+<script type="module">
+/* CORE */
+const samples = /* SAMPLES */
+const byId = id => document.getElementById(id)
+const source = byId('source')
+const gutter = byId('numbers')
+const focus = byId('focus')
+const check = byId('check')
+let selected = 'bad'
+let draft = ''
+function showSample(key) {
+  selected = key
+  source.value = key === 'custom' ? draft : samples[key]
+  source.scrollTop = source.scrollLeft = 0
+  update()
+  if (key === 'custom') source.focus()
+}
+function jumpTo(line) {
+  const lines = source.value.split('\n')
+  const start = lines.slice(0, line - 1).reduce((n, text) => n + text.length + 1, 0)
+  source.focus()
+  source.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0))
+  source.scrollTop = Math.max(0, (line - 1) * 24 - source.clientHeight / 2)
+  source.scrollLeft = 0
+}
+function element(tag, text, style) {
+  const el = document.createElement(tag)
+  el.textContent = text
+  if (style) el.className = style
+  return el
+}
+function update() {
+  const svg = source.value
+  const builtin = selected !== 'custom' && svg === samples[selected]
+  const preview = byId('diagram')
+  preview.hidden = !builtin
+  if (builtin) preview.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  for (const key of ['bad','good','custom']) byId(key).setAttribute('aria-pressed', String(selected === key))
+  byId('filename').textContent = { bad: 'broken.svg', good: 'fixed.svg', custom: 'input.svg' }[selected]
+  byId('reset').textContent = selected === 'custom' ? '清空源码' : '重置源码'
+  gutter.textContent = svg.split('\n').map((_, i) => i + 1).join('\n') + '\n '
+  gutter.scrollTop = source.scrollTop
+  const id = focus.value.trim()
+  const validId = id && !/\s/.test(id)
+  const result = audit(svg, { check_box: check.checked, focus_id: validId ? id : undefined })
+  const state = byId('state')
+  state.className = result.status
+  state.textContent = {pass:'已通过检查', fail:`发现 ${result.issueCount} 项问题`, invalid:'未完成检查'}[result.status]
+  byId('summary').textContent = result.status === 'invalid' ? '请先处理输入问题' :
+    `${result.elements} 个元素　·　${result.references} 处局部引用　·　${result.boxes} 个 box 标记`
+  byId('success').hidden = result.status !== 'pass'
+  const list = byId('issues')
+  list.replaceChildren()
+  for (const issue of result.issues) {
+    const button = element('button', '', 'issue')
+    const rule = element('span', '', 'rule')
+    rule.append(element('strong', 'L' + issue.line), element('span', issue.code))
+    button.append(rule, element('p', issue.message))
+    button.onclick = () => jumpTo(issue.line)
+    list.append(button)
+  }
+  if (result.issueCount > result.issues.length) list.append(element('small', '仅展开前 30 项，修复后请复检。'))
+  const locations = byId('locations')
+  locations.replaceChildren()
+  if (!result.impact) {
+    locations.append(element('p', validId ? '待源码解析成功后查询。' : '请输入不含空白的 ID。', 'jump'))
+    return
+  }
+  for (const [key, title] of [['definitions','定义位置'],['references','局部引用'],['owners','依赖它的 box']]) {
+    if (key === 'owners' && !check.checked) continue
+    const data = result.impact[key]
+    const row = element('div', '', 'jump')
+    row.append(element('span', title))
+    if (!data.total) row.append('无')
+    for (const line of data.lines) {
+      const button = element('button', 'L' + line)
+      button.onclick = () => jumpTo(line)
+      row.append(button)
+    }
+    if (data.total > data.lines.length) row.append(`… 共 ${data.total} 处`)
+    locations.append(row)
+  }
+}
+for (const key of ['bad','good','custom']) byId(key).onclick = () => showSample(key)
+byId('reset').onclick = () => {
+  if (selected === 'custom') draft = ''
+  showSample(selected)
+}
+source.oninput = () => {
+  draft = source.value
+  selected = 'custom'
+  update()
+}
+source.onscroll = () => { gutter.scrollTop = source.scrollTop }
+check.onchange = focus.oninput = update
+showSample('bad')
+</script>
+<!-- NOTICES -->
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "svg-editor-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cli": "node src/main.ts",
+    "test": "node --test tests/*.test.ts",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "fast-xml-parser": "5.3.0"
+  },
+  "engines": {
+    "node": ">=24.22.0"
+  }
+}

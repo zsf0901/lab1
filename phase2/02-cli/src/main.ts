@@ -1,6 +1,8 @@
 import { createInterface } from 'node:readline';
 import {assemble} from './host/Assembly.ts';
-const {editor,errors}=await assemble(process.argv[2]==='--config'?process.argv[3]:undefined,!process.argv.includes('--base'));
+const [flag, file] = process.argv.slice(2);
+// --config 遗漏路径时走配置错误流程，避免意外启用默认插件。
+const {editor, errors} = await assemble(flag === '--config' ? file ?? '' : undefined, flag !== '--base');
 for(const error of errors)console.log(error);
 const terminal = createInterface({input:process.stdin,output:process.stdout,terminal:Boolean(process.stdin.isTTY),prompt:'svg> '});
 console.log("svg-editor 0.1 — type 'help' for commands");

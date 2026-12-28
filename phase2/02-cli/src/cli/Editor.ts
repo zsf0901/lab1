@@ -10,9 +10,15 @@ import type { Command } from '../commands/Command.ts';
 export class Editor {
   readonly registry:Extensions;
   constructor(registry:Extensions){this.registry=registry;this.files=new FileStore(new SvgCodec(registry,k=>registry.shapes.has(k)));
-    for(const help of ["init [w h]", "read <file.svg>", "save [file.svg]", "canvas [w h]", "create <rect|circle|ellipse|line|text|g> <id> [params] [in <containerId>]", "delete <id>", "move <id> <dx> <dy>", "scale <id> <factor>", "set <id> <attr> <value>", "group <newGid> <id1> [id2 ...]", "ungroup <gid>", "addto <gid> <id>", "front <id>", "back <id>", "tree [id]", "show <id>", "undo", "redo", "help"]){
+    for(const help of ["init [w h]", "read <file.svg>", "save [file.svg]", "canvas [w h]", "create <type> <id> [params] [in <containerId>]", "delete <id>", "move <id> <dx> <dy>", "scale <id> <factor>", "set <id> <attr> <value>", "group <newGid> <id1> [id2 ...]", "ungroup <gid>", "addto <gid> <id>", "front <id>", "back <id>", "tree [id]", "show <id>", "undo", "redo", "help"]){
       const name=help.split(' ')[0];
-      registry.add('commands',{name,help,execute:(args)=>this.builtins(args)[name]()});
+      registry.add('commands', {
+        name,
+        get help() {
+          return name === 'create' ? help.replace('<type>', () => '<' + [...registry.shapes.keys()].join('|') + '>') : help;
+        },
+        execute: args => this.builtins(args)[name]()
+      });
     }}
   registerCommand(command: Command): void { this.registry.add('commands',command); }
   private document?: Document;
@@ -34,7 +40,7 @@ export class Editor {
     return tokens;
   }
   execute(line: string): string {
-    try { return this.run(line); } catch(error) { return `error: ${(error as Error).message.replace(/[\r\n]+/g,' ')}`; }
+    try { return this.run(line); } catch(error) { return `error: ${(error instanceof Error ? error.message : String(error)).replace(/[\r\n]+/g,' ')}`; }
   }
   private run(line: string): string {
     if (!line.trim() || line.trimStart().startsWith('#')) return '';
@@ -66,6 +72,20 @@ export class Editor {
     };
   }
   private current(): Document {if(!this.document)throw new Error("no document. use 'init' or 'read' first");return this.document;}
-  private edit(action: (document:Document)=>string): string {const result=this.history.execute(new EditCommand(d=>{const message=action(d);const seen=new Set<string>();for(const s of d.all()){if(seen.has(s.id))throw new Error("id already exists: "+s.id);seen.add(s.id);s.validate();}return message;}),this.current());this.document=result.document;return result.message;}
+  private edit(action: (document: Document) => string): string {
+    const result = this.history.execute(new EditCommand(doc => {
+      const message = action(doc);
+      const seen = new Set<string>();
+      if (doc.svgId) seen.add(doc.svgId);
+      for (const shape of doc.all()) {
+        if (seen.has(shape.id)) throw new Error('id already exists: ' + shape.id);
+        seen.add(shape.id);
+        shape.validate();
+      }
+      return message;
+    }), this.current());
+    this.document = result.document;
+    return result.message;
+  }
   private order(args: string[],front: boolean): string {return this.edit(doc=>{this.arity(args,1);const s=doc.find(args[0]),p=doc.parent(s);p.remove(s);p.insert(s,front?p.children.length:0);return `${s.tag}#${s.id} moved ${front?'front':'back'}`;});}
 }

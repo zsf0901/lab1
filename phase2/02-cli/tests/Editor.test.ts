@@ -59,3 +59,14 @@ test('unsupported types and malformed quotes fail without mutation',()=>{
   const e=base();e.execute('init');const before=e.execute('tree');assert.match(e.execute('create box n 0 0 1 1 "x"'),/unknown shape type/);assert.match(e.execute('create text t 1 2 "unterminated'),/^error:/);assert.equal(e.execute('tree'),before);
   const d=new Document();const s=base().registry.create('rect','r',['1','2','3','4']);d.root.insert(s);const copy=d.clone();copy.find('r').move(10,0);assert.equal(d.find('r').attrs.x,'1');
 });
+
+test('numeric references, CDATA, root ID and leaf contents survive import or fail explicitly', () => {
+  const codec = new SvgCodec(base().registry);
+  const result = codec.decode('<svg id="rect1"><rect/><text id="&#x74;">&#65;<![CDATA[&amp;]]></text></svg>');
+  assert.equal(result.document.find('t').attrs.text, 'A&amp;');
+  assert.equal(result.document.find('rect2').tag, 'rect');
+  assert.match(codec.encode(result.document.clone()), /<svg [^>]*id="rect1"/);
+  assert.throws(() => result.document.unique('rect1'), /id already exists/);
+  assert.throws(() => codec.decode('<svg><rect><text id="lost"/></rect></svg>'), /child/);
+  assert.throws(() => codec.decode('<svg><g id="A"/><g id="&#65;"/></svg>'), /id already exists/);
+});

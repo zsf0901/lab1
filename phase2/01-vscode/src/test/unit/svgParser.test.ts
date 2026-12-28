@@ -161,3 +161,8 @@ test('样例文件 broken.svg：截断文档优雅降级', () => {
   assert.equal(g.id, 'half');
   assert.equal(g.children.length, 1); // rect 存活，circle 残缺被丢弃
 });
+
+test('大纲只解码一层 XML 引用，输入不完整或码点越界时保留原文', () => {
+  const [svg] = parseSvg('<svg><g id="a&amp;b&#x41;&#66;"/><g id="&amp;lt;"/><g id="&#99999999;&am"/></svg>');
+  assert.deepEqual(svg.children.map(n => n.id), ['a&bAB', '&lt;', '&#99999999;&am']);
+});

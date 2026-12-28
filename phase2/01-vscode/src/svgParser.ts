@@ -176,11 +176,22 @@ function parseStartTag(text: string, start: number, n: number): RawElement | nul
         value = text.slice(vStart, i);
       }
     }
-    if (attrName === 'id') id = value || undefined;
+    if (attrName === 'id') id = value ? decodeId(value) : undefined;
   }
 
   if (!sawGt) return null; // 标签未写完（如 `<rect x="1"` 后 EOF）→ 丢弃残缺标签
   return { name, id, startIdx: start, nameStartIdx: nameStart, endIdx: i, children: [], selfClosing };
+}
+
+// 只解码显示用的 id，位置仍按原始源码计算。编辑到一半的引用原样保留。
+const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+function decodeId(value: string): string {
+  return value.replace(/&(amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#[0-9]+);/g, (raw, ref: string) => {
+    if (!ref.startsWith('#')) return entities[ref];
+    const code = ref.startsWith('#x') ? parseInt(ref.slice(2), 16) : Number(ref.slice(1));
+    if (code < 1 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return raw;
+    return String.fromCodePoint(code);
+  });
 }
 
 /** 把绝对索引转换为 1-based 行列（预计算每行起点 + 二分） */

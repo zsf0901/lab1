@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 23 组 · 订单图课堂演示</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#112f43;background:#f2f5f5;font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1060px;padding:25px 26px;margin:auto}
+header,footer,.actions,.caption,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font-size:14px;color:#08645f;font-weight:650}a{color:#07675e;text-underline-offset:4px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.25;margin:22px 0 10px;letter-spacing:-.03em}
+p{margin:6px 0}main>p{color:#48616e}nav{justify-content:flex-start;gap:0;margin-top:20px}
+button{cursor:pointer;font:inherit;font-weight:600;line-height:1.45;padding:10px 16px;border:1px solid #c6d3d6;border-radius:7px;color:#154050;background:white}
+button:hover{background:#edf4f4}button:focus-visible,a:focus-visible{outline:3px solid #2276ba;outline-offset:2px}
+button:disabled{opacity:.47;cursor:default}nav button{background:transparent;border:0;border-radius:0;border-bottom:3px solid transparent;color:#506570;padding:11px 18px}
+nav button[aria-pressed=true]{color:#006b61;border-bottom-color:#008778}
+article{background:white;border:1px solid #d4dfe1;border-radius:0 12px 12px 12px;padding:26px 30px}
+h2{margin:0;font-size:clamp(20px,3vw,25px);line-height:1.45}h3{font-size:16px;line-height:1.5;margin:0 0 10px}small,.muted,footer{font-size:14px;color:#536b76}
+.caption{margin:0 0 10px}.caption small{font:14px Menlo,monospace}
+.visual{display:block;width:min(100%,450px);margin:0 auto}
+.viz{background:radial-gradient(#d5e1e5 .9px,transparent .9px);background-size:12px 12px;border:1px solid #dfe6e9;border-radius:8px;padding:12px 0;display:flex;align-items:center;justify-content:center}
+.panel{display:grid;grid-template-columns:minmax(210px, .85fr) minmax(0, 1.7fr);gap:28px;padding-top:22px}
+#find .panel{grid-template-columns:minmax(180px,.62fr) minmax(0,2fr)}
+.menu{display:grid;gap:6px}.menu button{display:flex;align-items:center;text-align:left;padding:10px 11px;font-size:14px;gap:9px;font-weight:400}
+.menu button[aria-pressed=true]{background:#dcf6ed;border-color:#2a8d80;color:#075f53;font-weight:600}
+.menu span{font:12px Menlo,monospace;color:#516c77}
+code,pre{font-family:Menlo,Consolas,"SFMono-Regular",monospace;font-size:14px}
+pre{background:#123143;color:#edf9fc;padding:15px 17px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:7px;margin:9px 0 11px;line-height:1.7}
+code{overflow-wrap:anywhere}pre i{font-style:normal;color:#bee6da}pre b{display:block;background:#165d59;color:white}
+.boxnote{margin-top:13px;border-left:3px solid #008270;padding:5px 0 5px 14px;min-height:50px}
+.actions{justify-content:flex-start;gap:9px;margin-top:17px}
+.primary{background:#076e62;border-color:#076e62;color:white}.primary:hover{background:#005b50}
+#files{border-top:1px solid #d9e2e6;margin-top:24px;padding-top:15px}
+#files a{font-size:14px;display:inline-block;margin:0 14px 0 0}
+footer{margin-top:18px;align-items:baseline}#review .panel{grid-template-columns:1fr 1fr}
+#summary{font-size:18px;font-weight:650}.wrong{color:#a53616}.right{color:#006354}
+#list>div{padding:9px 0 8px;border-bottom:1px solid #dce4e6}#list b{display:block;color:#8e391f;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:760px){
+main{padding:17px 13px}article{padding:19px 15px}nav{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center}
+nav button{padding:10px 2px;font-size:14px}
+.panel,#find .panel,#review .panel{grid-template-columns:1fr;gap:16px}
+.menu{display:flex;flex-wrap:wrap;gap:5px}.menu button{flex-grow:1;justify-content:center;padding:7px 6px}pre,code{font-size:12.5px}
+#edit .menu{display:grid;grid-template-columns:1fr 1fr}#edit button code{font-size:12px}
+button{font-size:14px;padding:9px 13px}footer,small,.muted{font-size:13px}.caption{gap:4px}
+}
+</style>
+<main>
+<header><span>高级软件开发技术　/　第 23 组</span><a href="https://github.com/zsf0901/lab1" target="_blank" rel="noopener">打开小组仓库 ↗</a></header>
+<h1>一张订单图，三种操作</h1>
+<p>先用 VS Code 大纲定位标题，再用命令行编辑器修改和撤销，最后用 DSH 检查编号。演示按实测结果回放，可离线使用。</p>
+<nav aria-label="选择演示"><button>1　找到标题</button><button>2　修改和撤销</button><button>3　检查编号</button></nav>
+<article>
+<section id="find">
+<h2>右框的底色和标题，分别在哪一行？</h2>
+<p class="muted">选择大纲里的元素。对照源码中高亮的那一行，看看每个名字指的是什么。</p>
+<div class="panel"><div><h3>大纲节选</h3><div id="outline" class="menu"></div><p class="boxnote" id="whats" aria-live="polite"></p></div>
+<div><div class="caption"><small>order-pretty.svg</small><strong id="position"></strong></div>
+<div class="viz"><img alt="接收订单在左，处理订单在右" class="visual" id="sample"></div>
+<pre id="lines"></pre><small>行列号由 VS Code 扩展的解析器计算，这里重排了大纲和源码，方便对照。</small></div></div>
+<div class="actions"><button class="primary" onclick="go(1)">接着看怎样改图 →</button></div></section>
+<section id="edit" hidden>
+<h2>先改颜色，再改标题。撤销一次会怎样？</h2>
+<p class="muted">点击命令可直接看这一刻的结果。选“下一步”按顺序回放，尤其留意第 5 步报错后还能不能重做。</p>
+<div class="panel"><div><h3>命令行操作</h3><div id="commands" class="menu"></div></div>
+<div>
+<div class="caption"><strong id="stepLabel"></strong><small id="index"></small></div>
+<div class="viz"><img id="live" class="visual" alt="当前步骤生成的 SVG"></div>
+<p id="explain" class="boxnote" aria-live="polite"></p>
+<pre id="terminal"></pre><small>终端原始输出与右框的结构树。星号 * 表示该部件和上次保存的内容不同。</small>
+<div class="actions"><button id="prev" onclick="step(stepNo-1)">上一步</button><button id="next" class="primary" onclick="stepNo===5?go(2):step(stepNo+1)">下一步</button><button onclick="step(0)">从头回放</button></div></div></div></section>
+<section id="review" hidden>
+<h2>只改一个数字，为什么能修好两个问题？</h2>
+<p class="muted">第 4 行属于左框，第 8 行属于右框。切换两份文件，比较编号、画面和工具给出的诊断。</p>
+<div class="panel"><div><div class="caption"><small id="auditFile"></small></div><div class="viz"><img class="visual" id="auditPic" alt="编号不同，两个框的外观保持不变"></div>
+<pre id="auditCode"></pre>
+<div class="actions"><button class="primary" id="repair" onclick="audit(1-auditNo)">修正编号并复查</button></div>
+</div><div aria-live="polite"><div id="summary"></div><div id="list"></div><p id="conclusion" class="boxnote"></p></div>
+</div><p class="muted" style="margin-top:16px">这里切换的是两份提前准备的 SVG 文件，报告来自 DSH 执行器运行 svg_audit 的结果。插件只读，不会修改文件。</p>
+<div class="actions"><button onclick="go(0)">回到大纲</button><button onclick="go(1)">重放命令</button></div>
+</section>
+<div id="files"><small>下载课堂样例，可在本地复现</small><br></div>
+</article>
+<footer><span>第 23 组　·　SVG 编辑器与插件设计</span><span><a href="https://github.com/zsf0901/lab1/tree/p2" target="_blank" rel="noopener">查看 p2 提交版本 ↗</a></span></footer>
+</main>
+<script>
+const store={"files": {"before.svg": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"84\" viewBox=\"0 0 320 84\">\u003cg id=\"n1\" data-kind=\"box\">\u003crect id=\"n1-rect\" x=\"16\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\">\u003c/rect>\u003ctext id=\"n1-label\" x=\"36\" y=\"47\">接收订单\u003c/text>\u003c/g>\u003cg id=\"n2\" data-kind=\"box\">\u003crect id=\"n2-rect\" x=\"200\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\">\u003c/rect>\u003ctext id=\"n2-label\" x=\"220\" y=\"47\">处理数据\u003c/text>\u003c/g>\u003cline id=\"link\" x1=\"120\" y1=\"42\" x2=\"200\" y2=\"42\" stroke=\"black\">\u003c/line>\u003c/svg>\n", "order-pretty.svg": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"84\" viewBox=\"0 0 320 84\">\n  \u003cg id=\"n1\" data-kind=\"box\">\n    \u003crect id=\"n1-rect\" x=\"16\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\"/>\n    \u003ctext id=\"n1-label\" x=\"36\" y=\"47\">接收订单\u003c/text>\n  \u003c/g>\n  \u003cg id=\"n2\" data-kind=\"box\">\n    \u003crect id=\"n2-rect\" x=\"200\" y=\"16\" width=\"104\" height=\"52\" fill=\"#f5a623\"/>\n    \u003ctext id=\"n2-label\" x=\"220\" y=\"47\">处理订单\u003c/text>\n  \u003c/g>\n  \u003cline id=\"link\" x1=\"120\" y1=\"42\" x2=\"200\" y2=\"42\" stroke=\"black\"/>\n\u003c/svg>\n", "order-bad.svg": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"84\" viewBox=\"0 0 320 84\">\n  \u003cg id=\"n1\" data-kind=\"box\">\n    \u003crect id=\"n1-rect\" x=\"16\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\"/>\n    \u003ctext id=\"n1-label\" x=\"36\" y=\"47\">接收订单\u003c/text>\n  \u003c/g>\n  \u003cg id=\"n2\" data-kind=\"box\">\n    \u003crect id=\"n1-rect\" x=\"200\" y=\"16\" width=\"104\" height=\"52\" fill=\"#f5a623\"/>\n    \u003ctext id=\"n2-label\" x=\"220\" y=\"47\">处理订单\u003c/text>\n  \u003c/g>\n  \u003cline id=\"link\" x1=\"120\" y1=\"42\" x2=\"200\" y2=\"42\" stroke=\"black\"/>\n\u003c/svg>\n", "create.txt": "init 320 84\ncreate box n1 16 16 104 52 \"接收订单\"\ncreate box n2 200 16 104 52 \"处理数据\"\ncreate line link 120 42 200 42 black\nsave before.svg\n", "edit.txt": "read before.svg\nset n2 fill #f5a623\nset n2 label \"处理订单\"\nstats\ntree n2\nundo\ntree n2\ndelete n2-label\nredo\nsave order.svg\n"}, "steps": [{"cmd": "read before.svg", "output": "read before.svg (7 elements)", "tree": "g#n2 (box)\n├── rect#n2-rect x=200 y=16 w=104 h=52 fill=#4a90d9\n└── text#n2-label (220,47) \"处理数据\"", "svg": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"84\" viewBox=\"0 0 320 84\">\u003cg id=\"n1\" data-kind=\"box\">\u003crect id=\"n1-rect\" x=\"16\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\">\u003c/rect>\u003ctext id=\"n1-label\" x=\"36\" y=\"47\">接收订单\u003c/text>\u003c/g>\u003cg id=\"n2\" data-kind=\"box\">\u003crect id=\"n2-rect\" x=\"200\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\">\u003c/rect>\u003ctext id=\"n2-label\" x=\"220\" y=\"47\">处理数据\u003c/text>\u003c/g>\u003cline id=\"link\" x1=\"120\" y1=\"42\" x2=\"200\" y2=\"42\" stroke=\"black\">\u003c/line>\u003c/svg>\n"}, {"cmd": "set n2 fill #f5a623", "output": "g#n2 updated: fill=#f5a623", "tree": "g#n2 (box)\n├── rect#n2-rect x=200 y=16 w=104 h=52 fill=#f5a623 *\n└── text#n2-label (220,47) \"处理数据\"", "svg": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"84\" viewBox=\"0 0 320 84\">\u003cg id=\"n1\" data-kind=\"box\">\u003crect id=\"n1-rect\" x=\"16\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\">\u003c/rect>\u003ctext id=\"n1-label\" x=\"36\" y=\"47\">接收订单\u003c/text>\u003c/g>\u003cg id=\"n2\" data-kind=\"box\">\u003crect id=\"n2-rect\" x=\"200\" y=\"16\" width=\"104\" height=\"52\" fill=\"#f5a623\">\u003c/rect>\u003ctext id=\"n2-label\" x=\"220\" y=\"47\">处理数据\u003c/text>\u003c/g>\u003cline id=\"link\" x1=\"120\" y1=\"42\" x2=\"200\" y2=\"42\" stroke=\"black\">\u003c/line>\u003c/svg>\n"}, {"cmd": "set n2 label \"处理订单\"", "output": "g#n2 updated: label=处理订单", "tree": "g#n2 (box)\n├── rect#n2-rect x=200 y=16 w=104 h=52 fill=#f5a623 *\n└── text#n2-label (220,47) \"处理订单\" *", "svg": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"84\" viewBox=\"0 0 320 84\">\u003cg id=\"n1\" data-kind=\"box\">\u003crect id=\"n1-rect\" x=\"16\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\">\u003c/rect>\u003ctext id=\"n1-label\" x=\"36\" y=\"47\">接收订单\u003c/text>\u003c/g>\u003cg id=\"n2\" data-kind=\"box\">\u003crect id=\"n2-rect\" x=\"200\" y=\"16\" width=\"104\" height=\"52\" fill=\"#f5a623\">\u003c/rect>\u003ctext id=\"n2-label\" x=\"220\" y=\"47\">处理订单\u003c/text>\u003c/g>\u003cline id=\"link\" x1=\"120\" y1=\"42\" x2=\"200\" y2=\"42\" stroke=\"black\">\u003c/line>\u003c/svg>\n"}, {"cmd": "undo", "output": "undone", "tree": "g#n2 (box)\n├── rect#n2-rect x=200 y=16 w=104 h=52 fill=#f5a623 *\n└── text#n2-label (220,47) \"处理数据\"", "svg": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"84\" viewBox=\"0 0 320 84\">\u003cg id=\"n1\" data-kind=\"box\">\u003crect id=\"n1-rect\" x=\"16\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\">\u003c/rect>\u003ctext id=\"n1-label\" x=\"36\" y=\"47\">接收订单\u003c/text>\u003c/g>\u003cg id=\"n2\" data-kind=\"box\">\u003crect id=\"n2-rect\" x=\"200\" y=\"16\" width=\"104\" height=\"52\" fill=\"#f5a623\">\u003c/rect>\u003ctext id=\"n2-label\" x=\"220\" y=\"47\">处理数据\u003c/text>\u003c/g>\u003cline id=\"link\" x1=\"120\" y1=\"42\" x2=\"200\" y2=\"42\" stroke=\"black\">\u003c/line>\u003c/svg>\n"}, {"cmd": "delete n2-label", "output": "error: invalid box components: n2", "tree": "g#n2 (box)\n├── rect#n2-rect x=200 y=16 w=104 h=52 fill=#f5a623 *\n└── text#n2-label (220,47) \"处理数据\"", "svg": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"84\" viewBox=\"0 0 320 84\">\u003cg id=\"n1\" data-kind=\"box\">\u003crect id=\"n1-rect\" x=\"16\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\">\u003c/rect>\u003ctext id=\"n1-label\" x=\"36\" y=\"47\">接收订单\u003c/text>\u003c/g>\u003cg id=\"n2\" data-kind=\"box\">\u003crect id=\"n2-rect\" x=\"200\" y=\"16\" width=\"104\" height=\"52\" fill=\"#f5a623\">\u003c/rect>\u003ctext id=\"n2-label\" x=\"220\" y=\"47\">处理数据\u003c/text>\u003c/g>\u003cline id=\"link\" x1=\"120\" y1=\"42\" x2=\"200\" y2=\"42\" stroke=\"black\">\u003c/line>\u003c/svg>\n"}, {"cmd": "redo", "output": "redone", "tree": "g#n2 (box)\n├── rect#n2-rect x=200 y=16 w=104 h=52 fill=#f5a623 *\n└── text#n2-label (220,47) \"处理订单\" *", "svg": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"84\" viewBox=\"0 0 320 84\">\u003cg id=\"n1\" data-kind=\"box\">\u003crect id=\"n1-rect\" x=\"16\" y=\"16\" width=\"104\" height=\"52\" fill=\"#4a90d9\">\u003c/rect>\u003ctext id=\"n1-label\" x=\"36\" y=\"47\">接收订单\u003c/text>\u003c/g>\u003cg id=\"n2\" data-kind=\"box\">\u003crect id=\"n2-rect\" x=\"200\" y=\"16\" width=\"104\" height=\"52\" fill=\"#f5a623\">\u003c/rect>\u003ctext id=\"n2-label\" x=\"220\" y=\"47\">处理订单\u003c/text>\u003c/g>\u003cline id=\"link\" x1=\"120\" y1=\"42\" x2=\"200\" y2=\"42\" stroke=\"black\">\u003c/line>\u003c/svg>\n"}], "tree": [{"name": "svg", "start": {"line": 2, "col": 1}, "nameStart": {"line": 2, "col": 2}, "end": {"line": 12, "col": 7}, "children": [{"name": "g", "id": "n1", "start": {"line": 3, "col": 3}, "nameStart": {"line": 3, "col": 4}, "end": {"line": 6, "col": 7}, "children": [{"name": "rect", "id": "n1-rect", "start": {"line": 4, "col": 5}, "nameStart": {"line": 4, "col": 6}, "end": {"line": 4, "col": 78}, "children": []}, {"name": "text", "id": "n1-label", "start": {"line": 5, "col": 5}, "nameStart": {"line": 5, "col": 6}, "end": {"line": 5, "col": 50}, "children": []}]}, {"name": "g", "id": "n2", "start": {"line": 7, "col": 3}, "nameStart": {"line": 7, "col": 4}, "end": {"line": 10, "col": 7}, "children": [{"name": "rect", "id": "n2-rect", "start": {"line": 8, "col": 5}, "nameStart": {"line": 8, "col": 6}, "end": {"line": 8, "col": 79}, "children": []}, {"name": "text", "id": "n2-label", "start": {"line": 9, "col": 5}, "nameStart": {"line": 9, "col": 6}, "end": {"line": 9, "col": 51}, "children": []}]}, {"name": "line", "id": "link", "start": {"line": 11, "col": 3}, "nameStart": {"line": 11, "col": 4}, "end": {"line": 11, "col": 69}, "children": []}]}], "reports": [{"status": "fail", "checkBox": true, "elements": 8, "references": 0, "boxes": 2, "issueCount": 2, "issues": [{"code": "BOX_MISSING", "line": 7, "message": "缺少直接子元素 \u003crect id=\"n2-rect\">，请检查层级和派生名。"}, {"code": "DUPLICATE_ID", "line": 8, "message": "id \"n1-rect\" 与第 4 行重复，请重命名并核对引用。"}], "impact": {"id": "n2-rect", "definitions": {"total": 0, "lines": []}, "references": {"total": 0, "lines": []}, "owners": {"total": 1, "lines": [7]}}}, {"status": "pass", "checkBox": true, "elements": 8, "references": 0, "boxes": 2, "issueCount": 0, "issues": [], "impact": {"id": "n2-rect", "definitions": {"total": 1, "lines": [8]}, "references": {"total": 0, "lines": []}, "owners": {"total": 1, "lines": [7]}}}]};
+const $=x=>document.getElementById(x), qTabs=[...document.querySelectorAll('nav button')];
+const xml=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+let stepNo=0,auditNo=0;
+function pressed(buttons,i){[...buttons].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))}
+function go(i){
+ pressed(qTabs,i);['find','edit','review'].forEach((id,k)=>$(id).hidden=k!==i);
+ if(i===1)step(0);if(i===2)audit(0);if(scrollY>140)document.querySelector('nav').scrollIntoView();
+}
+qTabs.forEach((b,i)=>b.onclick=()=>go(i));
+function menu(boxName,items,handler){
+ items.forEach((item,i)=>{const b=document.createElement('button');
+ const label=document.createElement('code');label.textContent=item;
+ if(boxName==='commands'){const num=document.createElement('span');num.textContent=i+1;b.append(num)}
+ b.append(label);b.onclick=()=>handler(i);$(boxName).append(b)})
+}
+const svg=store.files['order-pretty.svg'],a=store.tree[0].children[1],nodes=[a,...a.children];
+$('sample').src=xml(svg);
+menu('outline',nodes.map((n,i)=>(i?'↳ ':'')+n.name+'#'+n.id),find);
+function find(i){
+ pressed($('outline').children,i);
+ const node=nodes[i],pos=node.nameStart;$('position').textContent='第 '+pos.line+' 行 · 第 '+pos.col+' 列';
+ $('whats').textContent=['这是整个右框。组内同时包含一个矩形和一段文字。','这个矩形决定了右框的大小和底色。fill 对应橙色。','这行文字就是右框标题。要改字，请找 n2-label。'][i];
+ $('lines').replaceChildren();
+ svg.split('\n').slice(6,10).forEach((s,j)=>{const row=document.createElement('div');row.style.display='block';row.style.background=j+7===pos.line?'#19635d':'';row.textContent=String(j+7).padStart(2,' ')+'   '+s.trim();$('lines').append(row)})
+}
+menu('commands',store.steps.map(k=>k.cmd),step);
+function step(i){
+ stepNo=i;const v=store.steps[i];
+ pressed($('commands').children,i);
+ $('index').textContent='第 '+(i+1)+' 步 / 6';$('live').src=xml(v.svg);
+ $('stepLabel').textContent=['读入起点','改底色','改标题','撤销上一步','拒绝单独删除标题','恢复标题'][i];
+ $('terminal').textContent=v.output+'\n\n'+v.tree;
+ $('explain').textContent=['两边都是蓝色。右框显示“处理数据”。','只修改右框内部的矩形。标题没变，矩形后面多了星号。','标题换成“处理订单”。现在矩形和文字都带星号。','标题恢复成“处理数据”，底色依旧是橙色。两次 set 分别记录。','删除标题会让框缺少部件，编辑器拒绝这次修改，画面保持不变。','原来的重做记录还在。执行 redo 后，右框再次显示“处理订单”。'][i];
+ $('prev').disabled=i===0;$('next').textContent=i===5?'接着检查编号 →':'下一步'
+}
+function audit(i){
+ auditNo=i;const file=i?'order-pretty.svg':'order-bad.svg',result=store.reports[i],lines=store.files[file].split('\n');
+ $('auditFile').textContent=file;$('auditPic').src=xml(store.files[file]);
+ $('auditCode').textContent=[4,8].map(n=>'第 '+n+' 行    '+lines[n-1].match(/id="[^"]+"/)[0]).join('\n');
+ $('summary').className=i?'right':'wrong';$('summary').textContent=i?'复查通过 · 0 项问题':'检查结果 · '+result.issueCount+' 项问题';
+ $('list').replaceChildren();
+ for(const e of result.issues){let row=document.createElement('div'),title=document.createElement('b');title.textContent='第 '+e.line+' 行 · '+e.code;row.append(title,document.createTextNode(e.message));$('list').append(row)}
+ $('conclusion').textContent=i?'第 8 行换回 n2-rect 后，左右框各有自己的矩形。重复编号和缺少部件两条报错一起消失，画面没有变化。':'左右两边的矩形都叫 n1-rect。这样左框的编号重复，右框又找不到自己的 n2-rect。';
+ $('repair').textContent=i?'再看错误版本':'切换到修正版，查看复查结果'
+}
+for(const [file,data] of Object.entries(store.files)){const a=document.createElement('a');a.download=file;a.href=URL.createObjectURL(new Blob([data],{type:file.endsWith('.svg')?'image/svg+xml':'text/plain;charset=utf-8'}));a.textContent=file;$('files').append(a)}
+find(2);step(0);audit(0);go(0)
+</script></html>

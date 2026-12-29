@@ -5,14 +5,19 @@ export class Document {
   readonly root = new Group('__root__');
   width: number;
   height: number;
-  constructor(width = 800, height = 600) { this.width=width; this.height=height; }
+  readonly svgId?: string;
+  constructor(width = 800, height = 600, svgId?: string) {
+    this.width = width;
+    this.height = height;
+    this.svgId = svgId;
+  }
   all(parent: Shape = this.root): Shape[] { return parent.children.flatMap(child => [child,...this.all(child)]); }
   find(id: string): Shape {
     const shape = this.all().find(shape => shape.id === id);
     if (!shape) throw new Error(`no such shape: ${id}`);
     return shape;
   }
-  unique(id: string): void { if (this.all().some(shape => shape.id === id)) throw new Error(`id already exists: ${id}`); }
+  unique(id: string): void { if (id === this.svgId || this.all().some(shape => shape.id === id)) throw new Error(`id already exists: ${id}`); }
   parent(shape: Shape, parent = this.root): Group {
     if (parent.children.includes(shape)) return parent;
     for (const child of parent.children) if (child instanceof Group && this.all(child).includes(shape)) return this.parent(shape,child);
@@ -26,7 +31,7 @@ export class Document {
     return shape;
   }
   clone(): Document {
-    const copy = new Document(this.width,this.height);
+    const copy = new Document(this.width,this.height,this.svgId);
 
     const populate = (source: Shape, target: Group): void => {
       for (const child of source.children) {

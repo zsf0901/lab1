@@ -14,7 +14,7 @@ SVG 元素的嵌套层级、支持点击定位（A.2）。
 cd phase2/01-vscode
 npm ci        # 安装 devDependencies（typescript、@types/vscode、@types/node）
 npm run compile    # 编译到 out/
-npm test           # 编译 + 运行 14 条解析器单元测试
+npm test           # 编译 + 运行解析器单元测试
 ```
 
 ### 调试运行（F5）

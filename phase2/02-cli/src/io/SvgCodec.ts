@@ -1,9 +1,11 @@
-import { XMLParser, XMLValidator } from 'fast-xml-parser';
+import { parseSvg } from './parseSvg.ts';
 import { Document } from '../domain/Document.ts';
 import { Shape } from '../domain/Shape.ts';
 import { Group } from '../domain/Group.ts';
-interface ShapeReader { create(type:string,id:string):Shape }
 import { Text } from '../domain/Text.ts';
+
+interface ShapeReader { create(type: string, id: string): Shape }
+
 export class SvgCodec {
   private readonly factory:ShapeReader;
   private readonly known:(kind:string)=>boolean;
@@ -14,41 +16,49 @@ export class SvgCodec {
       const attributes = Object.entries(shape.attrs).filter(([key]) => key !== 'text').map(([key,value]) => ` ${key}="${this.escape(value)}"`).join('');
       return `<${shape.tag} id="${this.escape(shape.id)}"${shape.kind===shape.tag?"":' data-kind="'+this.escape(shape.kind)+'"'}${attributes}>${this.escape(shape.attrs.text ?? '')}${shape.children.map(element).join('')}</${shape.tag}>`;
     };
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${document.width}" height="${document.height}" viewBox="0 0 ${document.width} ${document.height}">${document.root.children.map(element).join('')}</svg>\n`;
+    const rootId = document.svgId ? ' id="' + this.escape(document.svgId) + '"' : '';
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg"${rootId} width="${document.width}" height="${document.height}" viewBox="0 0 ${document.width} ${document.height}">${document.root.children.map(element).join('')}</svg>\n`;
   }
   decode(xml: string): {document: Document; warnings: string[]} {
-    if (/<!DOCTYPE|<!ENTITY/i.test(xml) || XMLValidator.validate(xml) !== true) throw new Error('invalid SVG XML');
-    const nodes = new XMLParser({preserveOrder:true,ignoreAttributes:false,attributeNamePrefix:'',parseTagValue:false,trimValues:false}).parse(xml) as any[];
-    const roots = nodes.filter(node => !Object.keys(node)[0].startsWith('?'));
-    if (roots.length !== 1 || !roots[0].svg) throw new Error('expected SVG root');
-    const root = roots[0]; const warnings: string[] = []; const reserved = new Set<string>();
-    const reserve = (items: any[]): void => { for (const item of items) {
-      const tag = Object.keys(item)[0]; if (tag.startsWith('#')) continue;
-      const id = item[':@']?.id; if (id) { if (reserved.has(id)) throw new Error(`id already exists: ${id}`); reserved.add(id); }
-      reserve(item[tag]);
-    }};
-    reserve(root.svg);
+    const { root, reserved } = parseSvg(xml);
+    const warnings: string[] = [];
     const size = (value: string | undefined, fallback: number): number => {
       const result = value === undefined ? fallback : Number(value);
-      if (!Number.isFinite(result) || result <= 0) throw new Error('invalid canvas size'); return result;
+      if (!Number.isFinite(result) || result <= 0) throw new Error('invalid canvas size');
+      return result;
     };
-    const document = new Document(size(root[':@']?.width,800),size(root[':@']?.height,600));
-    const factory = this.factory;
-    const load = (items: any[],parent: Group): void => { for (const item of items) {
-      const tag = Object.keys(item)[0]; if (tag.startsWith('#') || tag.startsWith('?')) continue;
-      const attributes = item[':@'] ?? {}; let id = attributes.id;
-      if (!id) { let i=1; while (reserved.has(`${tag}${i}`)) i++; id=`${tag}${i}`; reserved.add(id); warnings.push(`warning: assigned id ${id} to unnamed <${tag}>`); }
-      const shape = factory.create(tag==='g' && this.known(attributes['data-kind']) ? attributes['data-kind'] : tag,id);
-      for (const [key,value] of Object.entries(attributes)) {
-        if (key === 'id' || key === 'data-kind' || key.startsWith('xmlns')) continue;
-        shape.set(key,String(value));
+    const document = new Document(size(root.attrs.width, 800), size(root.attrs.height, 600), root.attrs.id);
+    const knownKind = (kind?: string) => kind !== undefined && this.known(kind);
+    if (knownKind(root.attrs['data-kind'])) throw new Error('incompatible SVG element: svg');
+
+    const load = (node: typeof root, parent: Group): void => {
+      const { tag, attrs, children, text } = node;
+      const kind = attrs['data-kind'];
+      const restore = knownKind(kind);
+      let id = attrs.id;
+      if (!id && restore && kind !== tag) throw new Error('missing id for ' + kind);
+      if (!id) {
+        let i = 1;
+        while (reserved.has(`${tag}${i}`)) i++;
+        id = `${tag}${i}`;
+        reserved.add(id);
+        warnings.push(`warning: assigned id ${id} to unnamed <${tag}>`);
       }
-      if (shape instanceof Text) shape.set('text',item[tag].filter((entry:any) => '#text' in entry).map((entry:any) => entry['#text']).join(''));
-      if(shape.tag!==tag)throw new Error('incompatible SVG element: '+tag);
-      parent.insert(shape);
-      if (shape instanceof Group) load(item[tag],shape);
+      const shape = this.factory.create(restore ? kind : tag, id);
+      if (shape.tag !== tag) throw new Error('incompatible SVG element: ' + tag);
+      for (const [key, value] of Object.entries(attrs)) {
+        if (key !== 'id' && key !== 'data-kind') shape.set(key, value);
+      }
+      if (shape instanceof Text) shape.set('text', text);
+      if (shape instanceof Group) {
+        for (const child of children) load(child, shape);
+      } else if (children.length) {
+        throw new Error('unexpected child element in ' + id);
+      }
       shape.validate();
-    }};
-    load(root.svg,document.root); return {document,warnings};
+      parent.insert(shape);
+    };
+    for (const child of root.children) load(child, document.root);
+    return { document, warnings };
   }
 }

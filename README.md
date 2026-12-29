@@ -1,8 +1,10 @@
 # Lab 1 · Phase 2｜SVG 编辑器与插件
 
-**[第 23 组课堂演示 · 一张订单图，三种操作](docs/index.html)**
+**[在线演示 · 一张订单图，三种操作](https://yushu212.github.io/lab1-svg-demo/)**　|　**[DSH 实时检查](https://yushu212.github.io/lab1-svg-demo/audit.html)**
 
-打开上面的文件，点击右上角的下载图标（Download raw file），再用浏览器打开下载的 `index.html`。无需安装软件，即可按实测结果回放大纲定位、改图与撤销、编号检查。页面底部可下载 SVG 和命令样例。
+第 23 组的课堂演示可直接在浏览器打开。先点大纲里的标题，再试着撤销一次改名，最后看一个编号错误为什么会引起两条报错。三段操作按实测结果回放，页面底部可下载 SVG 和命令样例。
+
+在 DSH 实时检查页切换错误样例和修复样例，检查结果会从 4 条变成 0 条。也可以粘贴自己的 SVG，检查在浏览器本地完成。
 
 三部分作业都在 [phase2/](phase2/) 下，各自包含源码、测试、示例和运行说明。
 
@@ -12,7 +14,7 @@
 | 二 | [02-cli](phase2/02-cli/) | 命令行编辑器、插件接口、`box`、`stats`、`dir` 与[验收会话](doc/transcript/) |
 | 三 | [03-dsh](phase2/03-dsh/) | `svg_audit` 检查工具、[课程报告](phase2/03-dsh/docs/课程报告与答辩.md)和[原始压缩包](phase2/03-dsh/dsh-svg-audit-fixed.zip) |
 
-想先看一个能运行的例子，可以在下载仓库后用浏览器打开 `phase2/03-dsh/demo.html`。切换错误样例和修复样例，检查结果会从 4 条变成 0 条。这个页面可以离线使用。
+离线使用时，打开[课堂演示文件](docs/index.html)或 [DSH 检查文件](phase2/03-dsh/demo.html)，点击右上角的下载图标（Download raw file），再用浏览器打开下载的 HTML 文件。
 
 ## 运行与验收
 
